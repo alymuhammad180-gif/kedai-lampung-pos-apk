@@ -51,7 +51,7 @@ class MainActivity : AppCompatActivity() {
             setSupportZoom(false)
             builtInZoomControls = false
             displayZoomControls = false
-            textZoom = 90
+            textZoom = 85
         }
 
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
