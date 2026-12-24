@@ -7,8 +7,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintManager
+import android.webkit.ConsoleMessage
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.JsResult
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -31,8 +36,14 @@ class MainActivity : AppCompatActivity() {
         swipeRefresh.addView(webView)
         setContentView(swipeRefresh)
 
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
+
         webView.settings.apply {
             javaScriptEnabled = true
+            javaScriptCanOpenWindowsAutomatically = true
             domStorageEnabled = true
             databaseEnabled = true
             cacheMode = WebSettings.LOAD_DEFAULT
@@ -65,9 +76,66 @@ class MainActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 swipeRefresh.isRefreshing = false
             }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true) {
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Load error: ${error?.description}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+
+            override fun onRenderProcessGone(
+                view: WebView?,
+                detail: RenderProcessGoneDetail?
+            ): Boolean {
+                runOnUiThread {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "WebView restart, memuat ulang POS...",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                webView.loadUrl(posUrl)
+                return true
+            }
         }
 
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                if (consoleMessage?.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "JS: ${consoleMessage.message()}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+                return super.onConsoleMessage(consoleMessage)
+            }
+
+            override fun onJsAlert(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: JsResult?
+            ): Boolean {
+                Toast.makeText(this@MainActivity, message ?: "", Toast.LENGTH_LONG).show()
+                result?.confirm()
+                return true
+            }
+        }
+
         webView.loadUrl(posUrl)
     }
 
