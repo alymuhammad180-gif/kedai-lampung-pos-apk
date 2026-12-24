@@ -4,8 +4,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <queries>
-        <scheme android:name="rawbt" />
         <package android:name="ru.a402d.rawbtprinter" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="rawbt" />
+        </intent>
     </queries>
 
     <application
